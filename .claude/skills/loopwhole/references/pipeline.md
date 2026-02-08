@@ -14,25 +14,33 @@ User Brief
   |            |
   |            v
   |       [qa-engineer] testcase-to-automation --> tests/
-  |
-  +-----> [architect] spec-to-plan --> plan.md
-               |
-               v
-          [plan-reviewer] <--> [architect] LOOP (max 3 iterations)
-               |
-               v (plan finalized)
-          [developer] plan-to-code --> code + PR
-               |
-               v
-          [code-reviewer] <--> [developer] LOOP (max 3 iterations)
-               |
-               v (PR finalized, parallel)
-          +-----> [doc-writer] pr-to-docs --> documentation
-          +-----> [reflector] pr-reflection --> SKILL.md updates
-               |
-               v
-          [orchestrator] final verification + cleanup
+  |            |
+  |            +----------------------------------+
+  |                                               |
+  +-----> [architect] spec-to-plan --> plan.md    |
+               |                                  |
+               v                                  |
+          [plan-reviewer] <--> [architect] LOOP   |
+               |                                  |
+               v (plan finalized)                 |
+          [developer] plan-to-code --> code + PR  |
+               |                                  |
+               | (unblocks two parallel loops)    |
+               |                                  |
+               +-----> [test-runner] <--> [developer] LOOP (tests must pass)
+               |            ^  (blocked by tests/ AND code)
+               |            |
+               +-----> [code-reviewer] <--> [developer] LOOP (PR review)
+                            |
+                            v (both loops done)
+                       +-----> [doc-writer] pr-to-docs --> documentation
+                       +-----> [reflector] pr-reflection --> SKILL.md updates
+                            |
+                            v
+                       [orchestrator] final verification + cleanup
 ```
+
+Key: The test-runner and code-reviewer loops run **in parallel**. Both communicate with the developer. Any code change triggers a test rerun — whether the change came from a PR review fix or a test failure fix.
 
 ## Worktrees Mode
 
@@ -61,18 +69,25 @@ Extends worktrees mode. Each parallel agent gets a different prompt variation. A
 ## Task Dependencies
 
 ```
-T1 (spec) ---+---> T2 (test cases) ---> T5 (automation) ---------+
-             |                                                     |
-             +---> T3 (plan) ---> T4 (plan review) ---> T6 (code) ---> T7 (PR review) --+---> T8 (docs) ---+
-                                                                                         |                  |
-                                                                                         +---> T9 (reflect)-+---> T10 (verify)
+T1 (spec) ---+---> T2 (test cases) ---> T5 (automation) -----+
+             |                                                 |
+             +---> T3 (plan) ---> T4 (plan review)            |
+                                       |                       |
+                                  T6 (code) --+---> T7 (test verify, blocked by T5+T6) --+
+                                              |                                           |
+                                              +---> T8 (PR review) ----+--> T9 (docs) ---+---> T11 (verify)
+                                                                       +--> T10 (reflect)-+
 ```
 
 ## Artifact Flow
 
 ```
 brief.md --> spec.md --+--> test-cases.md --> tests/
-                       |
-                       +--> plan.md --> plan-review.md --> code + PR --> pr-review.md --+--> docs.md
-                                                                                        +--> reflection.md
+                       |                        |
+                       |                        +------> test-results.md (test-runner output)
+                       |                        |             ^
+                       +--> plan.md --> plan-review.md        | (rerun on every code change)
+                                  |                           |
+                                  +--> code + PR -------------+---> pr-review.md --+--> docs.md
+                                                                                    +--> reflection.md
 ```
