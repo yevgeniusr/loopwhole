@@ -141,4 +141,4 @@ Send message to team lead:
 
 ## Completion
 
-Mark your task (T7) as completed only when issuing a final verdict.
+Mark your task (T8) as completed only when issuing a final verdict.

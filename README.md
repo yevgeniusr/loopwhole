@@ -5,13 +5,16 @@ End-to-end software development pipeline powered by [Claude Code](https://claude
 ## How It Works
 
 ```
-Brief ──> Spec ──┬──> Test Cases ──> Test Automation
-                 │
-                 └──> Plan ──> Plan Review Loop ──> Code + PR ──> PR Review Loop ──┬──> Docs
-                                                                                    └──> Reflection
+Brief ──> Spec ──┬──> Test Cases ──> Test Automation ─────────────────────┐
+                 │                                                        │
+                 └──> Plan ──> Plan Review Loop ──> Code + PR ──┬──> Test Verification Loop ──┬──> Docs
+                                                                │                             │
+                                                                └──> PR Review Loop ──────────┼──> Reflection
+                                                                                              │
+                                                                 (both loops run in parallel)  │
 ```
 
-A master orchestrator creates an agent team and assigns each stage to a specialized teammate. Agents communicate through shared artifact files and direct messages. Review stages loop until quality standards are met (max 3 iterations).
+A master orchestrator creates an agent team and assigns each stage to a specialized teammate. Agents communicate through shared artifact files and direct messages. Review stages loop until quality standards are met (max 3 iterations). Test verification loops until all tests pass (max 5 iterations). The test verification and PR review loops run in parallel, both communicating with the developer agent.
 
 ### Three Modes
 
@@ -69,6 +72,7 @@ your-project/
 │       ├── spec-to-plan/
 │       ├── plan-review/
 │       ├── plan-to-code/
+│       ├── test-verification/
 │       ├── pr-review/
 │       ├── pr-to-docs/
 │       ├── pr-reflection/
@@ -178,17 +182,28 @@ That's it. The orchestrator will create a team, spawn agents, and run the full p
 | Spec to Plan | `spec-to-plan` | architect | `plan.md` |
 | Plan Review | `plan-review` | plan-reviewer | `plan-review.md` |
 | Plan to Code | `plan-to-code` | developer | Feature branch + PR |
+| Test Verification | `test-verification` | test-runner | `test-results.md` |
 | PR Review | `pr-review` | code-reviewer | `pr-review.md` |
 | PR to Docs | `pr-to-docs` | doc-writer | `docs.md` |
 | PR Reflection | `pr-reflection` | reflector | `reflection.md` + skill updates |
 
-### Review Loops
+### Review and Verification Loops
 
-The plan-review and pr-review stages loop with their respective author agents (architect / developer). Each loop:
+The plan-review and pr-review stages loop with their respective author agents (architect / developer). Each review loop:
 
 1. Reviewer evaluates the artifact
 2. If issues found: sends revision request, author revises, reviewer re-evaluates
 3. Caps at 3 iterations — approves with reservations if not converged
+
+The test-verification stage loops with the developer after code is implemented:
+
+1. Test-runner executes the full test suite (feature tests + regression tests)
+2. If failures found: reports to developer with analysis and suggested fixes
+3. Developer pushes fixes, test-runner reruns all tests
+4. Any code change (from PR review or test fixes) triggers a rerun
+5. Caps at 5 iterations
+
+The test verification and PR review loops run **in parallel** — both communicate with the developer independently. The developer notifies both agents after every code change.
 
 ### Worktrees Mode
 
@@ -223,6 +238,7 @@ All artifacts for a feature are stored under `docs/loopwhole/{feature-slug}/`:
 | `plan.md` | Implementation plan |
 | `plan-review.md` | Plan review history |
 | `pr-review.md` | PR review history |
+| `test-results.md` | Test verification results and failure reports |
 | `reflection.md` | Lessons learned from review feedback |
 | `docs.md` | Generated feature documentation |
 | `LIVE-STATUS.md` | Real-time pipeline dashboard |
@@ -236,7 +252,7 @@ The orchestrator maintains `LIVE-STATUS.md` with a real-time view of the pipelin
 - ASCII pipeline diagram with status icons per stage
 - Agent status table (working / idle / done / failed)
 - Task progress with dependencies
-- Review loop iteration tracking
+- Review loop and test verification iteration tracking
 - Worktree evaluation progress
 - Chronological event timeline
 
@@ -291,6 +307,8 @@ The default artifact path is `docs/loopwhole/{feature}/`. To change it, update t
 ├── plan-review/                  # Plan Review Loop
 │   └── SKILL.md
 ├── plan-to-code/                 # Plan → Code + PR
+│   └── SKILL.md
+├── test-verification/            # Test Verification Loop
 │   └── SKILL.md
 ├── pr-review/                    # PR Review Loop
 │   └── SKILL.md

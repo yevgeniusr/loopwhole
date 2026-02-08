@@ -71,7 +71,7 @@ Create all tasks with proper dependencies. The task structure depends on the mod
 
 #### Standard Mode Tasks
 
-Create 10 tasks in order:
+Create 11 tasks in order:
 
 ```
 TaskCreate: "Write specification from brief" → assign to spec-writer
@@ -80,6 +80,7 @@ TaskCreate: "Generate implementation plan from spec" → assign to architect
 TaskCreate: "Review implementation plan" → assign to plan-reviewer
 TaskCreate: "Automate test cases" → assign to qa-engineer
 TaskCreate: "Implement code and create PR" → assign to developer
+TaskCreate: "Verify tests pass" → assign to test-runner
 TaskCreate: "Review PR" → assign to code-reviewer
 TaskCreate: "Write documentation from PR" → assign to doc-writer
 TaskCreate: "Reflect on PR feedback and improve skills" → assign to reflector
@@ -92,10 +93,13 @@ Set dependencies via TaskUpdate:
 - T4 addBlockedBy [T3]
 - T5 addBlockedBy [T2]
 - T6 addBlockedBy [T4]
-- T7 addBlockedBy [T6]
-- T8 addBlockedBy [T7]
-- T9 addBlockedBy [T7]
-- T10 addBlockedBy [T5, T8, T9]
+- T7 addBlockedBy [T5, T6]
+- T8 addBlockedBy [T6]
+- T9 addBlockedBy [T7, T8]
+- T10 addBlockedBy [T7, T8]
+- T11 addBlockedBy [T9, T10]
+
+Note: T7 (test verification) and T8 (PR review) run **in parallel** after T6 (code). Both loop with the developer. T9 and T10 wait for both loops to finish.
 
 #### Worktrees Mode Tasks
 
@@ -124,7 +128,7 @@ Same as worktrees mode, plus:
 - Additional directories: `mkdir -p docs/loopwhole/{feature-slug}/experiments`
 - Additional task: "Apply skill improvements from experiments" → self-improver
   - Blocked by ALL evaluator tasks
-  - T10 additionally blocked by this task
+  - T11 additionally blocked by this task
 
 ### Phase 4: Create Worktrees (worktrees/self-improve mode only)
 
@@ -228,8 +232,32 @@ Steps:
 2. Read plan.md, spec.md, and optionally test-cases.md
 3. Create feature branch, implement code, create PR
 4. Mark T6 as completed, message team lead with PR URL
-5. Wait for messages from code-reviewer (revision requests)
-6. When asked to revise: read pr-review.md, push fixes, message code-reviewer
+5. Wait for messages from BOTH test-runner and code-reviewer (revision requests)
+6. On message from code-reviewer: read pr-review.md, push fixes, message BOTH code-reviewer AND test-runner
+7. On message from test-runner: read test-results.md, push fixes, message BOTH test-runner AND code-reviewer
+
+Important: Always notify BOTH test-runner and code-reviewer after every push,
+regardless of which one triggered the change.
+```
+
+**test-runner:**
+```
+You are the test-runner agent on team loopwhole-{feature-slug}.
+Your job: Run the automated test suite against the implemented code and loop with the developer until all tests pass.
+Artifact directory: docs/loopwhole/{feature-slug}/
+Use the test-verification skill for guidance.
+
+Steps:
+1. Check TaskList and claim T7 when it unblocks (blocked by T5 + T6)
+2. Run the full test suite from tests/{feature-slug}/
+3. Write results to docs/loopwhole/{feature-slug}/test-results.md
+4. If tests pass: mark T7 complete, message team lead
+5. If tests fail: message developer with failure summary, wait for fixes
+6. On any message from developer about code changes: rerun all tests
+7. Loop until all tests pass or max iterations (5) reached
+
+Note: You run in parallel with code-reviewer (T8). The developer may push
+changes from PR review fixes — rerun tests whenever you hear about any code change.
 ```
 
 **code-reviewer:**
@@ -240,9 +268,12 @@ Artifact directory: docs/loopwhole/{feature-slug}/
 Use the pr-review skill for the review protocol.
 
 Steps:
-1. Check TaskList and claim T7 when it unblocks
+1. Check TaskList and claim T8 when it unblocks
 2. Execute the review loop (max 3 iterations) per pr-review skill
-3. When approved: mark T7 complete, message team lead
+3. When approved: mark T8 complete, message team lead
+
+Note: You run in parallel with test-runner (T7). The developer may push
+changes from test fixes — re-fetch the PR diff when you hear about any code change.
 ```
 
 **doc-writer:**
@@ -253,10 +284,10 @@ Artifact directory: docs/loopwhole/{feature-slug}/
 Use the pr-to-docs skill for guidance.
 
 Steps:
-1. Check TaskList and claim T8 when it unblocks
+1. Check TaskList and claim T9 when it unblocks
 2. Read the PR diff, spec.md, and plan.md
 3. Write documentation
-4. Mark T8 as completed, message team lead
+4. Mark T9 as completed, message team lead
 ```
 
 **reflector:**
@@ -267,11 +298,11 @@ Artifact directory: docs/loopwhole/{feature-slug}/
 Use the pr-reflection skill for guidance.
 
 Steps:
-1. Check TaskList and claim T9 when it unblocks
+1. Check TaskList and claim T10 when it unblocks
 2. Read PR comments, pr-review.md, and plan-review.md
 3. Identify feedback patterns and apply improvements to SKILL.md files
 4. Commit changes to the feature branch
-5. Mark T9 as completed, message team lead
+5. Mark T10 as completed, message team lead
 ```
 
 #### Worktrees Mode Spawn Additions
@@ -322,14 +353,14 @@ The orchestrator (team lead) enters a monitoring loop:
    - Log the error in LIVE-STATUS.md
    - Attempt to reassign or retry
    - If unrecoverable, note in the dashboard and continue
-5. **When T10 unblocks** (all predecessors done):
+5. **When T11 unblocks** (all predecessors done):
    - Proceed to Phase 9
 
 ### Phase 9: Final Verification
 
 1. Check all artifact files exist and are non-empty:
    - `brief.md`, `spec.md`, `test-cases.md`, `plan.md`
-   - `plan-review.md`, `pr-review.md`
+   - `plan-review.md`, `pr-review.md`, `test-results.md`
    - `docs.md`, `reflection.md`
    - `LIVE-STATUS.md`
 2. Check the PR exists and is approved
@@ -354,12 +385,14 @@ The orchestrator (team lead) enters a monitoring loop:
    - Test cases: docs/loopwhole/{feature-slug}/test-cases.md
    - Plan: docs/loopwhole/{feature-slug}/plan.md
    - Tests: tests/{feature-slug}/
+   - Test results: docs/loopwhole/{feature-slug}/test-results.md
    - PR: {PR URL}
    - Documentation: docs/loopwhole/{feature-slug}/docs.md
    - Dashboard: docs/loopwhole/{feature-slug}/LIVE-STATUS.md
 
    Review loops:
    - Plan: {N} iterations → {verdict}
+   - Tests: {K} iterations → {pass/fail summary}
    - PR: {M} iterations → {verdict}
 
    {If worktrees: Worktree evaluations: {count} stages evaluated}
@@ -393,6 +426,7 @@ Update triggers:
 - **Missing artifact**: Wait 30s, retry 3 times, then message team lead
 - **Agent crash**: Check task list, message agent for status, spawn replacement if needed
 - **Review loop stuck**: MAX_ITERATIONS=3 cap prevents infinite loops
+- **Test loop stuck**: MAX_ITERATIONS=5 cap for test verification loop
 - **Worktree conflict**: Evaluator handles merge conflicts during winner selection
 - **Pipeline stall**: If no progress for extended period, check all tasks and agents
 

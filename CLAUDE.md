@@ -40,6 +40,7 @@ All pipeline artifacts are stored under `docs/loopwhole/{feature-slug}/`:
 | `plan.md` | Implementation plan |
 | `plan-review.md` | Plan review notes |
 | `pr-review.md` | PR review notes |
+| `test-results.md` | Test verification results |
 | `reflection.md` | PR feedback analysis |
 | `docs.md` | Generated documentation |
 | `LIVE-STATUS.md` | Real-time pipeline dashboard |
@@ -50,10 +51,10 @@ Automated tests go to `tests/{feature-slug}/`.
 
 ## Pipeline Stages
 
-Brief → Spec → (Test Cases + Plan) → (Test Automation + Plan Review Loop) → Code + PR → PR Review Loop → (Documentation + Reflection)
+Brief → Spec → (Test Cases + Plan) → (Test Automation + Plan Review Loop) → Code + PR → (Test Verification Loop + PR Review Loop) → (Documentation + Reflection)
 
 ## Conventions
 
-- Review loops cap at 3 iterations to prevent runaway costs
+- Review loops cap at 3 iterations, test verification caps at 5 iterations
 - The orchestrator maintains `LIVE-STATUS.md` with real-time pipeline progress
 - All skill improvements from reflection/self-improvement are committed to the feature branch for manual review

@@ -1,6 +1,6 @@
 # Agent Roster
 
-## Standard Mode Agents (8)
+## Standard Mode Agents (9)
 
 ### spec-writer
 - **Skill**: brief-to-spec
@@ -33,17 +33,27 @@
 
 ### developer
 - **Skill**: plan-to-code
-- **Role**: Implement the approved plan as code, create a feature branch, and open a PR. Handle revision requests from code-reviewer.
+- **Role**: Implement the approved plan as code, create a feature branch, and open a PR. Handle revision requests from both code-reviewer and test-runner.
 - **Input**: `plan.md`, `spec.md`, `test-cases.md`
 - **Output**: Code files, PR
-- **Tasks**: T6 (plus revision handling during T7)
+- **Tasks**: T6 (plus revision handling during T7 and T8)
+- **Loop partners**: test-runner (T7), code-reviewer (T8)
+
+### test-runner
+- **Skill**: test-verification
+- **Role**: Run the automated test suite against the implemented code. Loop with the developer until all tests pass (max 5 iterations). Rerun tests on any code change, including changes from PR review fixes. Runs in parallel with code-reviewer.
+- **Input**: `tests/{feature}/`, code on feature branch, `test-cases.md`, `spec.md`
+- **Output**: `test-results.md`
+- **Tasks**: T7
+- **Loop partner**: developer
+- **Blocked by**: T5 (test automation) + T6 (code implementation)
 
 ### code-reviewer
 - **Skill**: pr-review
-- **Role**: Review the PR for correctness, security, and spec compliance. Loop with developer until approved (max 3 iterations).
+- **Role**: Review the PR for correctness, security, and spec compliance. Loop with developer until approved (max 3 iterations). Runs in parallel with test-runner.
 - **Input**: PR diff, `spec.md`, `plan.md`
 - **Output**: `pr-review.md`, PR review comments
-- **Tasks**: T7
+- **Tasks**: T8
 - **Loop partner**: developer
 
 ### doc-writer
@@ -51,14 +61,14 @@
 - **Role**: Generate or update project documentation based on the finalized PR
 - **Input**: PR diff, `spec.md`, `plan.md`
 - **Output**: `docs.md`, README updates, API docs
-- **Tasks**: T8
+- **Tasks**: T9
 
 ### reflector
 - **Skill**: pr-reflection
 - **Role**: Analyze PR review feedback patterns and apply improvements to pipeline skill SKILL.md files
 - **Input**: PR comments, `pr-review.md`, `plan-review.md`
 - **Output**: `reflection.md`, updated SKILL.md files
-- **Tasks**: T9
+- **Tasks**: T10
 
 ## Worktrees Mode Additional Agents
 

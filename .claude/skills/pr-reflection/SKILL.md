@@ -131,5 +131,5 @@ These improvements will help future pipeline runs produce better results."
 
 ## Completion
 
-1. Mark your task (T9) as completed via TaskUpdate
+1. Mark your task (T10) as completed via TaskUpdate
 2. Send message to team lead: "Reflection complete for {feature}. Updated {N} skills with {M} improvements. See reflection.md"
